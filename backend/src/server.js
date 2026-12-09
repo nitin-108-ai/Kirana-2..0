@@ -61,7 +61,17 @@ app.get('/api/health', async (req, res) => {
     await pool.query('SELECT 1');
     res.json({ status: 'ok', service: 'Bharat Kirana & Ration Store API', db: 'connected' });
   } catch (err) {
-    res.status(500).json({ status: 'error', db: 'disconnected', message: err.message });
+    const detail =
+      err?.message ||
+      err?.code ||
+      (Array.isArray(err?.errors) ? err.errors.map((e) => e.code || e.message).join('; ') : '') ||
+      'Database connection failed';
+    res.status(500).json({
+      status: 'error',
+      db: 'disconnected',
+      db_host_set: Boolean(process.env.DB_HOST),
+      message: detail,
+    });
   }
 });
 
