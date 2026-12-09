@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import api from '../api/client';
 import ProductCard from '../components/ProductCard';
+import AppDownloadBanner from '../components/AppDownloadBanner';
 
 export default function HomePage() {
   const [categories, setCategories] = useState([]);
@@ -269,6 +270,9 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {/* Bottom App Download & Share Banner */}
+      <AppDownloadBanner />
     </div>
   );
 }

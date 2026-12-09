@@ -65,18 +65,16 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// In serverless environments (e.g. Vercel), initialize schema/seed lazily once per cold start
-if (process.env.VERCEL) {
-  app.use('/api', async (req, res, next) => {
-    if (req.path === '/health') return next();
-    try {
-      await ensureInitialized();
-      next();
-    } catch (err) {
-      next(err);
-    }
-  });
-}
+// Ensure schema migrations (and optional auto-seed) complete before handling API routes
+app.use('/api', async (req, res, next) => {
+  if (req.path === '/health') return next();
+  try {
+    await ensureInitialized();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
@@ -95,16 +93,12 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 if (!process.env.VERCEL) {
-  ensureInitialized()
-    .then(() => {
-      app.listen(PORT, () => {
-        console.log(`Bharat Kirana & Ration API listening on http://localhost:${PORT}`);
-      });
-    })
-    .catch((err) => {
-      console.error('Migration failed on startup:', err);
-      process.exit(1);
-    });
+  app.listen(PORT, () => {
+    console.log(`Bharat Kirana & Ration API listening on http://localhost:${PORT}`);
+  });
+  ensureInitialized().catch((err) => {
+    console.error('Initial DB migration/seed failed (will retry on API request):', err.message);
+  });
 }
 
 module.exports = app;

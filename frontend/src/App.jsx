@@ -1,9 +1,10 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useCallback, useState } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
+import SplashScreen from './components/SplashScreen';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -19,8 +20,13 @@ import ProductDetailPage from './pages/ProductDetailPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 
 export default function App() {
+  const location = useLocation();
+  const [showSplash, setShowSplash] = useState(() => location.pathname === '/');
+  const handleSplashDone = useCallback(() => setShowSplash(false), []);
+
   return (
     <div className="min-h-screen flex flex-col">
+      {showSplash && <SplashScreen onDone={handleSplashDone} />}
       <Navbar />
       <main className="flex-1">
         <ErrorBoundary>
