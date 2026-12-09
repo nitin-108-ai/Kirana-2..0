@@ -16,7 +16,13 @@ async function ensureColumn(table, column, definition) {
 async function runMigrations() {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-  await pool.query(schemaSql);
+  const statements = schemaSql
+    .split(/;\s*(?:\r?\n|$)/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const stmt of statements) {
+    await pool.query(stmt);
+  }
 
   // Safely upgrade existing installations without losing data
   await ensureColumn('users', 'profile_photo', 'VARCHAR(500) DEFAULT NULL');
