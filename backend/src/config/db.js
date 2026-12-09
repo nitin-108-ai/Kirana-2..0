@@ -11,14 +11,19 @@ const usePostgres =
 
 if (usePostgres) {
   const { createPgPool } = require('./pgCompat');
-  const sslConfig = sslEnabled
+  const { parse } = require('pg-connection-string');
+  const parsed = process.env.DATABASE_URL ? parse(process.env.DATABASE_URL) : null;
+  const needsSsl = sslEnabled || Boolean(parsed && parsed.ssl);
+  const sslConfig = needsSsl
     ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' }
     : undefined;
 
-  const pgConfig = process.env.DATABASE_URL
+  const pgConfig = parsed
     ? {
-        connectionString: process.env.DATABASE_URL,
+        ...parsed,
+        port: parsed.port ? Number(parsed.port) : 5432,
         ssl: sslConfig,
+        max: 10,
         connectionTimeoutMillis: 10000,
       }
     : {
