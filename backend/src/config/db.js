@@ -1,6 +1,8 @@
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
+const sslEnabled = process.env.DB_SSL === 'true';
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT || 3306),
@@ -12,6 +14,14 @@ const pool = mysql.createPool({
   queueLimit: 0,
   multipleStatements: true,
   charset: 'utf8mb4',
+  ...(sslEnabled
+    ? {
+        ssl: {
+          minVersion: 'TLSv1.2',
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+        },
+      }
+    : {}),
 });
 
 module.exports = pool;

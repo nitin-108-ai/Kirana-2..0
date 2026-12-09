@@ -1,3 +1,5 @@
+import { resolveMediaUrl } from '../api/client';
+
 const CATEGORY_THEMES = {
   'food-grains-atta': { bg: '#fef3c7', accent: '#d97706', secondary: '#92400e', tag: 'GRAINS & ATTA', shape: 'sack' },
   'pulses-dal': { bg: '#ffedd5', accent: '#ea580c', secondary: '#9a3412', tag: 'PULSES & DAL', shape: 'bowl' },
@@ -20,7 +22,7 @@ const escapeXml = (str = '') =>
 
 export const getProductImageSrc = (product) => {
   if (product?.image_url) {
-    return product.image_url;
+    return resolveMediaUrl(product.image_url);
   }
   const theme = CATEGORY_THEMES[product?.category_slug] || CATEGORY_THEMES['food-grains-atta'];
   const title = escapeXml((product?.name || 'Kirana Item').slice(0, 22));

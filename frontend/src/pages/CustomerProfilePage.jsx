@@ -19,7 +19,7 @@ import {
   Lock,
   Loader2,
 } from 'lucide-react';
-import api from '../api/client';
+import api, { resolveMediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { INDIAN_STATES } from '../utils/constants';
 import { formatINR, isValidIndianMobile, isValidIndianPincode } from '../utils/format';
@@ -305,7 +305,7 @@ export default function CustomerProfilePage() {
           <div className="relative">
             {profile?.profile_photo ? (
               <img
-                src={profile.profile_photo}
+                src={resolveMediaUrl(profile.profile_photo)}
                 alt={profile.full_name}
                 className="w-20 h-20 rounded-2xl object-cover border-2 border-white shadow"
               />
