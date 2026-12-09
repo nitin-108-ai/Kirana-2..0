@@ -58,6 +58,16 @@ app.get('/', (req, res) => {
 
 app.get('/api/health', async (req, res) => {
   const dbClient = pool.isPostgres ? 'postgres' : 'mysql';
+  const dbUrl = process.env.DATABASE_URL || '';
+  if (/<PASSWORD>|<DB>|\[YOUR-PASSWORD\]/i.test(dbUrl)) {
+    return res.status(500).json({
+      status: 'error',
+      db: 'disconnected',
+      db_client: dbClient,
+      db_host_set: true,
+      message: 'Replace <PASSWORD> and <DB> placeholders in DATABASE_URL with your real database password and database name (e.g. postgres).',
+    });
+  }
   try {
     await pool.query('SELECT 1');
     res.json({ status: 'ok', service: 'Bharat Kirana & Ration Store API', db: 'connected', db_client: dbClient });

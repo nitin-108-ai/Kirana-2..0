@@ -36,7 +36,9 @@ async function seedData({ reset = true, skipMigrations = false } = {}) {
       'users',
     ];
     if (pool.isPostgres) {
-      await pool.query(`TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`);
+      for (const table of tables) {
+        await pool.query(`DELETE FROM ${table}`);
+      }
     } else {
       // Clear existing data in safe order for clean re-seeding
       await pool.query('SET FOREIGN_KEY_CHECKS = 0');
