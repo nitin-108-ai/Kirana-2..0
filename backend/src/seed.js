@@ -19,9 +19,7 @@ async function seedData({ reset = true, skipMigrations = false } = {}) {
   }
 
   if (reset) {
-    // Clear existing data in safe order for clean re-seeding
-    await pool.query('SET FOREIGN_KEY_CHECKS = 0');
-    for (const table of [
+    const tables = [
       'my_ration_items',
       'my_ration',
       'credit_payments',
@@ -36,10 +34,17 @@ async function seedData({ reset = true, skipMigrations = false } = {}) {
       'categories',
       'shops',
       'users',
-    ]) {
-      await pool.query(`TRUNCATE TABLE ${table}`);
+    ];
+    if (pool.isPostgres) {
+      await pool.query(`TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`);
+    } else {
+      // Clear existing data in safe order for clean re-seeding
+      await pool.query('SET FOREIGN_KEY_CHECKS = 0');
+      for (const table of tables) {
+        await pool.query(`TRUNCATE TABLE ${table}`);
+      }
+      await pool.query('SET FOREIGN_KEY_CHECKS = 1');
     }
-    await pool.query('SET FOREIGN_KEY_CHECKS = 1');
   }
 
   const passHash = await bcrypt.hash('password123', 10);

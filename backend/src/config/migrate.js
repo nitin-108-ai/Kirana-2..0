@@ -3,6 +3,11 @@ const path = require('path');
 const pool = require('./db');
 
 async function ensureColumn(table, column, definition) {
+  if (pool.isPostgres) {
+    await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column} ${definition}`);
+    return;
+  }
+
   const [rows] = await pool.query(
     `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
@@ -14,7 +19,8 @@ async function ensureColumn(table, column, definition) {
 }
 
 async function runMigrations() {
-  const schemaPath = path.join(__dirname, 'schema.sql');
+  const schemaFile = pool.isPostgres ? 'schema.pg.sql' : 'schema.sql';
+  const schemaPath = path.join(__dirname, schemaFile);
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   const statements = schemaSql
     .split(/;\s*(?:\r?\n|$)/)
@@ -32,15 +38,17 @@ async function runMigrations() {
   await ensureColumn('orders', 'tokens_redeemed', 'INT NOT NULL DEFAULT 0');
   await ensureColumn('orders', 'idempotency_key', 'VARCHAR(80) DEFAULT NULL UNIQUE');
 
-  // Ensure payment_method enum includes 'credit'
-  const [colInfo] = await pool.query(
-    `SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
-     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'payment_method'`
-  );
-  if (colInfo.length && !String(colInfo[0].COLUMN_TYPE).includes("'credit'")) {
-    await pool.query(
-      `ALTER TABLE orders MODIFY COLUMN payment_method ENUM('cod', 'upi', 'online', 'credit') NOT NULL DEFAULT 'cod'`
+  if (!pool.isPostgres) {
+    // Ensure payment_method enum includes 'credit' on legacy MySQL tables
+    const [colInfo] = await pool.query(
+      `SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'payment_method'`
     );
+    if (colInfo.length && !String(colInfo[0].COLUMN_TYPE).includes("'credit'")) {
+      await pool.query(
+        `ALTER TABLE orders MODIFY COLUMN payment_method ENUM('cod', 'upi', 'online', 'credit') NOT NULL DEFAULT 'cod'`
+      );
+    }
   }
 }
 

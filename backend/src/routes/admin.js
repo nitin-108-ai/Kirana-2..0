@@ -64,7 +64,7 @@ router.get('/dashboard', async (req, res) => {
       LEFT JOIN order_items oi ON oi.product_id = p.id
       LEFT JOIN orders o ON o.id = oi.order_id AND o.status NOT IN ('cancelled', 'rejected')
       GROUP BY c.id, c.name
-      HAVING revenue > 0
+      HAVING COALESCE(SUM(oi.line_total), 0) > 0
       ORDER BY revenue DESC
       LIMIT 8
     `);
@@ -151,7 +151,7 @@ router.get('/shopkeepers', async (req, res) => {
         (SELECT COUNT(*) FROM orders o WHERE o.shop_id = s.id) AS order_count
        FROM shops s
        JOIN users u ON u.id = s.user_id
-       ORDER BY FIELD(s.approval_status, 'pending', 'approved', 'rejected'), s.created_at DESC`
+       ORDER BY CASE s.approval_status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 WHEN 'rejected' THEN 3 ELSE 4 END, s.created_at DESC`
     );
     res.json({ shopkeepers: shops });
   } catch (err) {
@@ -334,7 +334,7 @@ router.get('/complaints', async (req, res) => {
        JOIN orders o ON o.id = cp.order_id
        JOIN users u ON u.id = cp.customer_id
        JOIN shops s ON s.id = o.shop_id
-       ORDER BY FIELD(cp.status, 'open', 'in_review', 'resolved', 'closed'), cp.created_at DESC`
+       ORDER BY CASE cp.status WHEN 'open' THEN 1 WHEN 'in_review' THEN 2 WHEN 'resolved' THEN 3 WHEN 'closed' THEN 4 ELSE 5 END, cp.created_at DESC`
     );
     res.json({ complaints });
   } catch (err) {

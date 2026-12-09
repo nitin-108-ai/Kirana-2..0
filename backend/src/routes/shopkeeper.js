@@ -675,7 +675,7 @@ router.get('/analytics', async (req, res) => {
        FROM users u
        LEFT JOIN customer_credit cc ON cc.customer_id = u.id
        WHERE u.role = 'customer'
-       ORDER BY cc.outstanding_amount DESC, u.full_name ASC`
+       ORDER BY COALESCE(cc.outstanding_amount, 0) DESC, u.full_name ASC`
     );
 
     // F. Token Analytics

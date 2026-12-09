@@ -57,9 +57,10 @@ app.get('/', (req, res) => {
 });
 
 app.get('/api/health', async (req, res) => {
+  const dbClient = pool.isPostgres ? 'postgres' : 'mysql';
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', service: 'Bharat Kirana & Ration Store API', db: 'connected' });
+    res.json({ status: 'ok', service: 'Bharat Kirana & Ration Store API', db: 'connected', db_client: dbClient });
   } catch (err) {
     const detail =
       err?.message ||
@@ -69,7 +70,8 @@ app.get('/api/health', async (req, res) => {
     res.status(500).json({
       status: 'error',
       db: 'disconnected',
-      db_host_set: Boolean(process.env.DB_HOST),
+      db_client: dbClient,
+      db_host_set: Boolean(process.env.DB_HOST || process.env.DATABASE_URL),
       message: detail,
     });
   }
