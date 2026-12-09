@@ -3,32 +3,44 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const pool = require('./config/db');
 
-async function seed() {
-  const { runMigrations } = require('./config/migrate');
-  console.log('Applying MySQL schema & migrations...');
-  await runMigrations();
-
-  // Clear existing data in safe order for clean re-seeding
-  await pool.query('SET FOREIGN_KEY_CHECKS = 0');
-  for (const table of [
-    'my_ration_items',
-    'my_ration',
-    'credit_payments',
-    'credit_transactions',
-    'token_transactions',
-    'customer_credit',
-    'customer_addresses',
-    'complaints',
-    'order_items',
-    'orders',
-    'products',
-    'categories',
-    'shops',
-    'users',
-  ]) {
-    await pool.query(`TRUNCATE TABLE ${table}`);
+async function seedData({ reset = true, skipMigrations = false } = {}) {
+  if (!skipMigrations) {
+    const { runMigrations } = require('./config/migrate');
+    console.log('Applying MySQL schema & migrations...');
+    await runMigrations();
   }
-  await pool.query('SET FOREIGN_KEY_CHECKS = 1');
+
+  if (!reset) {
+    const [cntRows] = await pool.query('SELECT COUNT(*) AS cnt FROM users');
+    if (Number(cntRows[0]?.cnt || 0) > 0) {
+      console.log('Database already seeded; skipping auto-seed.');
+      return { skipped: true };
+    }
+  }
+
+  if (reset) {
+    // Clear existing data in safe order for clean re-seeding
+    await pool.query('SET FOREIGN_KEY_CHECKS = 0');
+    for (const table of [
+      'my_ration_items',
+      'my_ration',
+      'credit_payments',
+      'credit_transactions',
+      'token_transactions',
+      'customer_credit',
+      'customer_addresses',
+      'complaints',
+      'order_items',
+      'orders',
+      'products',
+      'categories',
+      'shops',
+      'users',
+    ]) {
+      await pool.query(`TRUNCATE TABLE ${table}`);
+    }
+    await pool.query('SET FOREIGN_KEY_CHECKS = 1');
+  }
 
   const passHash = await bcrypt.hash('password123', 10);
 
@@ -584,10 +596,16 @@ async function seed() {
   console.log('  Kirana Owner:     shopkeeper@kirana.in');
   console.log('  PDS Ration Owner: pds@ration.in');
   console.log('  Customer:         customer@kirana.in');
-  process.exit(0);
+  return { skipped: false };
 }
 
-seed().catch((err) => {
-  console.error('Seed failed:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  seedData({ reset: true })
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exit(1);
+    });
+}
+
+module.exports = { seedData };
